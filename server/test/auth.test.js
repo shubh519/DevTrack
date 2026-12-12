@@ -4,6 +4,7 @@ const { test } = require('node:test');
 const mongoose = require('mongoose');
 const request = require('supertest');
 const app = require('../src/app');
+const authController = require('../src/controllers/authController');
 const User = require('../src/models/User');
 const { COOKIE_NAME } = require('../src/middleware/requireAuth');
 
@@ -123,4 +124,55 @@ test('logout clears the authentication cookie', async () => {
 
   assert.equal(response.status, 200);
   assert.match(response.headers['set-cookie'][0], /Expires=Thu, 01 Jan 1970/i);
+});
+
+test('development session cookies use Lax and are not Secure', async (t) => {
+  const originalNodeEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'development';
+  t.after(() => {
+    if (originalNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = originalNodeEnv;
+  });
+
+  const options = authController.cookieOptions();
+
+  assert.equal(options.httpOnly, true);
+  assert.equal(options.sameSite, 'lax');
+  assert.equal(options.secure, false);
+});
+
+test('production login and logout cookies use matching cross-site Secure options', async (t) => {
+  const originalNodeEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  t.after(() => {
+    if (originalNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = originalNodeEnv;
+  });
+
+  const foundUser = {
+    _id: new mongoose.Types.ObjectId(),
+    name: 'Production User',
+    email: 'production@example.com',
+    comparePassword: async () => true,
+  };
+  t.mock.method(User, 'findOne', () => ({ select: async () => foundUser }));
+
+  const loginResponse = await request(app)
+    .post('/api/auth/login')
+    .send({ email: foundUser.email, password: 'password123' });
+  const logoutResponse = await request(app).post('/api/auth/logout');
+  const loginCookie = loginResponse.headers['set-cookie'][0];
+  const logoutCookie = logoutResponse.headers['set-cookie'][0];
+
+  assert.equal(authController.cookieOptions().httpOnly, true);
+  assert.equal(authController.cookieOptions().sameSite, 'none');
+  assert.equal(authController.cookieOptions().secure, true);
+  assert.equal(loginResponse.status, 200);
+  assert.match(loginCookie, /HttpOnly/i);
+  assert.match(loginCookie, /Secure/i);
+  assert.match(loginCookie, /SameSite=None/i);
+  assert.match(logoutCookie, /HttpOnly/i);
+  assert.match(logoutCookie, /Secure/i);
+  assert.match(logoutCookie, /SameSite=None/i);
+  assert.match(logoutCookie, /Expires=Thu, 01 Jan 1970/i);
 });

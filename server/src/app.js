@@ -8,7 +8,12 @@ const taskRoutes = require('./routes/taskRoutes');
 const app = express();
 
 app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:5173',
+  origin(origin, callback) {
+    const configuredOrigin = process.env.CLIENT_URL
+      || (process.env.NODE_ENV === 'production' ? false : 'http://localhost:5173');
+
+    callback(null, configuredOrigin && origin === configuredOrigin ? configuredOrigin : false);
+  },
   credentials: true,
 }));
 app.use(express.json({ limit: '1mb' }));

@@ -5,10 +5,12 @@ const { COOKIE_NAME } = require('../middleware/requireAuth');
 const TOKEN_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 
 function cookieOptions() {
+  const isProduction = process.env.NODE_ENV === 'production';
+
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax',
     path: '/',
     maxAge: TOKEN_LIFETIME_MS,
   };
@@ -81,4 +83,4 @@ function currentUser(req, res) {
   return res.status(200).json({ user: publicUser(req.user) });
 }
 
-module.exports = { currentUser, login, logout, register };
+module.exports = { cookieOptions, currentUser, login, logout, register };
