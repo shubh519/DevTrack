@@ -1,7 +1,12 @@
 import axios from 'axios'
 
 const http = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:5000/api' : '/api'),
+  // In production, always use the Vercel same-origin proxy. This prevents
+  // stale VITE_API_URL values from sending browser requests directly to Render
+  // and triggering cross-origin CORS failures.
+  baseURL: import.meta.env.DEV
+    ? (import.meta.env.VITE_API_URL || 'http://localhost:5000/api')
+    : '/api',
   withCredentials: true,
   headers: { 'Content-Type': 'application/json' },
 })
