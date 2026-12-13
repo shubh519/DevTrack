@@ -10,7 +10,9 @@ const app = express();
 app.use(cors({
   origin(origin, callback) {
     const configuredOrigin = process.env.CLIENT_URL
-      || (process.env.NODE_ENV === 'production' ? false : 'http://localhost:5173');
+      || (process.env.NODE_ENV === 'production'
+        ? 'https://dev-track-gules-rho.vercel.app'
+        : 'http://localhost:5173');
 
     callback(null, configuredOrigin && origin === configuredOrigin ? configuredOrigin : false);
   },
