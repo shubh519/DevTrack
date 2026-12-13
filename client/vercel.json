@@ -2,11 +2,11 @@
   "rewrites": [
     {
       "source": "/api",
-      "destination": "https://devtrack-h8ak.onrender.com/api"
+      "destination": "https://devtrack-heak.onrender.com/api"
     },
     {
       "source": "/api/:path*",
-      "destination": "https://devtrack-h8ak.onrender.com/api/:path*"
+      "destination": "https://devtrack-heak.onrender.com/api/:path*"
     },
     {
       "source": "/(.*)",
