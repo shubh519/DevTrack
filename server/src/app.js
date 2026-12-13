@@ -7,19 +7,36 @@ const taskRoutes = require('./routes/taskRoutes');
 
 const app = express();
 
-app.use(cors({
-  origin(origin, callback) {
-    const configuredOrigin = process.env.CLIENT_URL
-      || (process.env.NODE_ENV === 'production'
-        ? 'https://dev-track-gules-rho.vercel.app'
-        : 'http://localhost:5173');
+function getAllowedOrigins() {
+  const configuredOrigins = [
+    process.env.CLIENT_URLS,
+    process.env.CLIENT_URL,
+    process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5173',
+  ]
+    .filter(Boolean)
+    .flatMap((value) => value.split(','))
+    .map((value) => value.trim().replace(/\/$/, ''))
+    .filter(Boolean);
 
-    callback(null, configuredOrigin && origin === configuredOrigin ? configuredOrigin : false);
+  return new Set(configuredOrigins);
+}
+
+const corsOptions = {
+  origin(origin, callback) {
+    if (!origin) return callback(null, true);
+    const allowedOrigins = getAllowedOrigins();
+    return callback(null, allowedOrigins.has(origin.replace(/\/$/, '')));
   },
   credentials: true,
-}));
+};
+
+app.use(cors(corsOptions));
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false }));
+
+app.get('/api', (req, res) => {
+  res.status(200).json({ name: 'DevTrack API', status: 'ok', health: '/api/health' });
+});
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'ok' });
